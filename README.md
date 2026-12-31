@@ -68,16 +68,19 @@ One model, `store.json`, holds the package's state. Sure's own settings live in 
 | `adminEmail`, `adminPassword`, `adminCreated` | Create Admin Account, first start | The password is removed once the account exists |
 | `localAiModel`, `localAiSource` | Connect Local AI | The model Sure uses and the one it was copied from |
 | `marketDataDefaulted` | First start | Records that the market data default was applied |
+| `mempoolMode`, `mempoolCustomUrl` | Bitcoin Lookups | Unset means automatic |
+| `mempoolUsed` | A start that finds this server's Mempool; cleared by choosing the public one | Stops lookups falling back to mempool.space |
 
 Settings are passed to Sure as environment variables, so they apply on every start. A variable the package sets disables the matching field in Sure's settings, except `ONBOARDING_STATE`, which is only a default.
 
 ## Dependencies
 
-Sure needs no other service. Ollama is used only if connected.
+Sure needs no other service. Both of these are used only when present.
 
 | Dependency | Required | Health check | Used for |
 | --- | --- | --- | --- |
 | `ollama` | Optional: only while a local model is connected | `primary` | Sure's AI features, over the internal network |
+| `mempool` | Optional: only with automatic lookups, once Mempool has been installed | `api`, `webui` | Bitcoin address lookups, over the internal network |
 
 ## Network Access and Interfaces
 
@@ -135,6 +138,15 @@ Available before the admin account exists.
 - **What it changes:** creates a copy of the model in Ollama with a larger context (`sure-<name>`, sharing its weights) and points Sure's AI at it. This overrides cloud AI, external assistant and categorization settings until turned off.
 - **What happens next:** Sure restarts. If Ollama is unavailable, AI requests fail instead of going elsewhere.
 - **Repeat safety:** idempotent. Turning it off leaves the copy in Ollama.
+
+### Bitcoin Lookups
+
+Available before the admin account exists.
+
+- **When to run it:** to use a Mempool other than this server's, or to go back to mempool.space. Nothing is needed to use an installed Mempool.
+- **What it changes:** where Sure looks up tracked Bitcoin addresses (`MEMPOOL_SPACE_URL`). Automatic uses this server's Mempool when installed. Without one it uses mempool.space, unless a local Mempool was used before, in which case lookups fail.
+- **What happens next:** Sure restarts. If the chosen Mempool is unavailable, lookups fail instead of going elsewhere. It needs an indexer (Fulcrum or Electrs) to answer address lookups.
+- **Repeat safety:** idempotent. Only choosing the public mempool.space forgets that this server's Mempool was used.
 
 ### Configure Email
 
@@ -230,6 +242,8 @@ startos_managed_env_vars:
   - SMTP_PASSWORD
   - SMTP_TLS_ENABLED
   - EMAIL_SENDER
+  # Unless lookups go to the public mempool.space
+  - MEMPOOL_SPACE_URL
   # Only while a local AI model is connected
   - LLM_PROVIDER
   - ASSISTANT_TYPE
@@ -242,6 +256,7 @@ startos_managed_env_vars:
   - AI_RESPONSE_TIMEOUT
 dependencies:
   - ollama # optional
+  - mempool # optional
 interfaces:
   ui: { type: ui, port: 3000 }
 actions:
@@ -250,6 +265,7 @@ actions:
   - reset-mfa
   - sign-ups
   - connect-local-ai
+  - use-mempool
   - manage-smtp
   - set-primary-url
 tasks:

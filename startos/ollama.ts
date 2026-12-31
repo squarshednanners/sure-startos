@@ -6,9 +6,10 @@
 /** Marks the copies this package makes. */
 const prefix = 'sure-'
 
-// Ollama's default context can be too small for Sure's tool definitions, and
-// it truncates without saying so. Its /v1 API cannot set this per request.
-const contextLength = 16384
+// Sure's tool definitions alone are about 14,000 tokens. Ollama's default
+// context is smaller than that, and
+// it can truncate without saying so. Its /v1 API cannot set this per request.
+const contextLength = 32768
 
 async function call(url: string, body?: object): Promise<any> {
   const response = await fetch(url, {

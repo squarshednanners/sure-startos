@@ -16,6 +16,12 @@ const shape = z.looseObject({
   // The model it was copied from, to preselect in the form.
   localAiSource: z.string().nullable().optional().catch(undefined),
   marketDataDefaulted: z.boolean().optional().catch(undefined),
+  // Where Bitcoin address lookups go. Unset means automatic.
+  mempoolMode: z.enum(['auto', 'custom', 'public']).optional().catch(undefined),
+  mempoolCustomUrl: z.string().nullable().optional().catch(undefined),
+  // Set once this server's Mempool is used, so lookups never go back to the
+  // public one without being asked.
+  mempoolUsed: z.boolean().optional().catch(undefined),
 })
 
 export const storeJson = FileHelper.json(

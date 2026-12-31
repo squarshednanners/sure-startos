@@ -2,6 +2,8 @@ import { T } from '@start9labs/start-sdk'
 import { primaryUrl } from './actions/setPrimaryUrl'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
+import { mempoolEnv, mempoolUrl } from './mempool'
+import { localMempool } from './mempoolLocal'
 import { aiEnv } from './ollama'
 import { ollamaUrl } from './ollamaUrl'
 import { sdk } from './sdk'
@@ -25,6 +27,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
       pgPassword: s.pgPassword,
       smtp: s.smtp,
       localAiModel: s.localAiModel,
+      mempoolMode: s.mempoolMode,
+      mempoolCustomUrl: s.mempoolCustomUrl,
     }))
     .const(effects)
   // Read once: it is only set while the service is stopped.
@@ -34,6 +38,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const marketDataDefaulted = await storeJson
     .read((s) => s.marketDataDefaulted)
     .once()
+  const mempoolUsed = await storeJson.read((s) => s.mempoolUsed).once()
   if (!store?.secretKeyBase || !store.pgPassword) {
     throw new Error('Secrets are missing from store.json')
   }
@@ -63,11 +68,30 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // ---- Local AI ----
   const aiUrl = store.localAiModel ? await ollamaUrl(effects, 'const') : null
 
+  // ---- Bitcoin address lookups ----
+  const mempoolMode = store.mempoolMode ?? 'auto'
+  // Watched, so installing or removing Mempool restarts Sure.
+  const local =
+    mempoolMode === 'auto' ? await localMempool(effects, 'const') : null
+  const mempool = mempoolUrl({
+    mode: mempoolMode,
+    custom: store.mempoolCustomUrl ?? null,
+    local,
+    used: !!mempoolUsed,
+  })
+
+  // Recorded before anything starts, so removing Mempool can never turn into a
+  // public lookup.
+  if (local && !mempoolUsed) {
+    await storeJson.merge(effects, { mempoolUsed: true })
+  }
+
   // Shared by the web app and the background worker.
   const sureEnv: Record<string, string> = {
     ...databaseEnv(secretKeyBase, pgPassword),
     ...fixedSureEnv,
     ...urlEnv(url),
+    ...mempoolEnv(mempool),
     ...(store.localAiModel && aiEnv(aiUrl, store.localAiModel)),
     ...(smtp && {
       SMTP_ADDRESS: smtp.host,

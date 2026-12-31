@@ -36,6 +36,17 @@ Choosing **Nobody** also stops invitations from working.
 
 Run **Reset Password** or **Reset Two-Factor Login**. Enter their email address, or leave it blank for the main admin.
 
+### Bitcoin wallets
+
+When you track a Bitcoin address, Sure asks a server running Mempool, the software behind mempool.space, about it. An Electrum server or Bitcoin node will not work in its place.
+
+- If **Mempool** is installed on this server, Sure uses it. Mempool needs Fulcrum or Electrs selected as its indexer.
+- If this server has never had Mempool, Sure asks the public mempool.space, which then sees your addresses.
+- If you remove or stop Mempool after Sure has used it, Bitcoin lookups fail rather than going public. Run **Bitcoin Lookups** and choose the public one if you want that.
+- To use a Mempool elsewhere, or to choose the public one, run **Bitcoin Lookups**.
+
+Other blockchains and prices still come from public services.
+
 ### Stock prices and exchange rates
 
 Yahoo Finance is used unless you choose another provider under **Settings > Self-Hosting** in Sure. It needs no key, and receives the ticker symbols and currencies Sure looks up.
@@ -48,7 +59,7 @@ AI features are off until you set them up.
 2. Run **Connect Local AI** and pick the model.
 3. In Sure, allow AI when it asks.
 
-Without a capable graphics card, answers can take minutes. Choose **No local AI** to turn it off.
+Sure sends a long request with every question. Without a capable graphics card, answers can take many minutes or never arrive. Choose **No local AI** to turn it off.
 
 You can add a cloud provider in Sure's settings instead. That sends your data to the provider and may cost money.
 

@@ -2,7 +2,7 @@
   "name": "sure-startos",
   "dependencies": {
     "@start9labs/start-sdk": "5.0.1",
-    "ollama-startos": "github:Start9Labs/ollama-startos#d5ecc0bf6dbecb530a0f8cc6aaf4430e19ba85be"
+    "ollama-startos": "github:Start9Labs/ollama-startos#next"
   },
   "overrides": {
     "@start9labs/start-sdk": "$@start9labs/start-sdk"

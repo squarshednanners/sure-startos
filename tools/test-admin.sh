@@ -11,7 +11,7 @@ IMG=ghcr.io/we-promise/sure:2026.12.9
 URL=http://127.0.0.1:39001
 tmp="$(mktemp -d)"
 cleanup() {
-  docker rm -f suretest-ollama suretest-worker suretest-web suretest-valkey suretest-pg >/dev/null 2>&1 || true
+  docker rm -f suretest-mempool suretest-ollama suretest-worker suretest-web suretest-valkey suretest-pg >/dev/null 2>&1 || true
   docker volume rm suretest-db suretest-st >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
@@ -172,10 +172,19 @@ docker run -d --name suretest-ollama --network container:suretest-pg ollama/olla
 for _ in $(seq 30); do curl -fs http://127.0.0.1:39002/api/tags >/dev/null && break; sleep 2; done
 docker exec suretest-ollama ollama pull smollm:135m >/dev/null 2>&1
 ai="$(node --no-warnings tools/test-ollama.mjs http://127.0.0.1:39002 smollm:135m | tr -d '\r' || true)"
-check "offers the downloaded model and gives it room" "$(sed -n 's/^num_ctx=//p' <<<"$ai")" "16384"
+check "offers the downloaded model and gives it room" "$(sed -n 's/^num_ctx=//p' <<<"$ai")" "32768"
 while read -r kv; do [ -n "$kv" ] && RUNNER_ENV+=(-e "$kv"); done < <(sed -n 's/^env //p' <<<"$ai")
 reply="$(runner 'p = Provider::Registry.preferred_llm_provider; r = p.chat_response("Say hi", model: ENV["OPENAI_MODEL"]); puts "R=#{r.success?}"' | sed -n 's/^R=//p')"
 check "Sure gets an answer from Ollama" "$reply" "true"
+RUNNER_ENV=()
+
+# ---- Own Mempool ----
+docker run -d --name suretest-mempool --network container:suretest-pg -v "$root/tools:/t:ro" node:22-bookworm node /t/test-mempool-stub.mjs >/dev/null
+sleep 2
+RUNNER_ENV=()
+while read -r kv; do RUNNER_ENV+=(-e "$kv"); done < <(node --no-warnings -e \
+  "import('./startos/mempool.ts').then(m => Object.entries(m.mempoolEnv(m.normalizeMempoolUrl('http://127.0.0.1:39100'))).forEach(([k,v]) => console.log(k+'='+v)))" 2>/dev/null | tr -d '\r')
+check "Sure looks up addresses on the given Mempool" "$(runner 'puts "R=#{Provider::MempoolSpace.new.get_address("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq")["stub"]}"' | sed -n 's/^R=//p')" "true"
 RUNNER_ENV=()
 
 [ "$failed" = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }

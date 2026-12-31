@@ -24,6 +24,8 @@ docker manifest inspect ghcr.io/we-promise/sure:<new version>
 
 Set `dockerTag` to the release tag without its leading `v`. `tools/test-admin.sh` names the same images, so change them there too.
 
+In `startos/versions/current.ts`, set `version` to the new Sure version followed by `:0` and write new release notes in every language, with a link to Sure's notes. A wrapper-only change raises the number after the colon instead.
+
 For Sure, the package relies on upstream behavior that can change between releases:
 
 - Compare `compose.example.yml` and `bin/docker-entrypoint` for new services or environment variables.

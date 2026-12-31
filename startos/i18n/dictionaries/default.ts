@@ -54,6 +54,16 @@ const dict = {
   "Use a model from this server's Ollama service": 52,
   'This restarts Sure. Without a capable graphics card, answers can take minutes.': 53,
   'Ollama is not installed': 54,
+  'Bitcoin address lookups': 55,
+  "Automatic: this server's Mempool (mempool.space software), if installed": 56,
+  'Another server running mempool.space software': 57,
+  'The web interface of a server running Mempool, the software behind mempool.space. An Electrum server or Bitcoin node will not work. For example http://192.168.1.10:8080. An https address needs a publicly trusted certificate.': 58,
+  'The public mempool.space': 59,
+  'Bitcoin Lookups': 60,
+  'Choose the mempool.space-compatible server that Sure asks about your Bitcoin addresses': 61,
+  'Changing this restarts Sure. Whoever runs that Mempool can see the addresses you track.': 62,
+  'The address must start with http:// or https://': 63,
+  'Mempool web address': 64,
 } as const
 
 /**
